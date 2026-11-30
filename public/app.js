@@ -103,6 +103,7 @@ const I18N = {
     thanks: 'ಧನ್ಯವಾದಗಳು',
     sent: 'ನಿಮ್ಮ ಸ್ಕ್ರೀನಿಂಗ್ ಮಾಹಿತಿಯನ್ನು ಸಮಾಲೋಚನೆಗಾಗಿ ವೈದ್ಯರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.',
     close: 'ಈ ಪುಟವನ್ನು ಈಗ ಮುಚ್ಚಬಹುದು.',
+    copyRecord: 'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ದಾಖಲೆಯನ್ನು ನೋಡಿ / ಮುದ್ರಿಸಿ',
     token: 'ನಿಮ್ಮ ಟೋಕನ್ ಸಂಖ್ಯೆ',
     completed: 'ಸಮಾಲೋಚನೆ ಪೂರ್ಣಗೊಂಡಿದೆ',
     visitThanks: 'ಕ್ಲಿನಿಕ್‌ಗೆ ಭೇಟಿ ನೀಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು.',
@@ -819,9 +820,9 @@ async function submitSummary(){
 
 function copyRecordLabels(){
   const all={
-    en:{title:'Your Symptom Record',subtitle:'A copy of the information you shared before your consultation',patient:'Patient details',name:'Name',age:'Age',gender:'Gender',clinic:'Clinic',date:'Date',concern:'Main concern',summary:'Your symptom summary',allergies:'Allergies you reported',history:'Medical history you reported',medications:'Current medicines you reported',disclaimer:'This record contains information you provided during screening. It is not a medical diagnosis, medical report or prescription. Your doctor will review this information during consultation.',print:'Download / Print',back:'Back to confirmation',notReported:'Not provided'},
-    kn:{title:'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ದಾಖಲೆ',subtitle:'ಸಮಾಲೋಚನೆಗೂ ಮೊದಲು ನೀವು ಹಂಚಿಕೊಂಡ ಮಾಹಿತಿಯ ಪ್ರತಿ',patient:'ರೋಗಿಯ ವಿವರಗಳು',name:'ಹೆಸರು',age:'ವಯಸ್ಸು',gender:'ಲಿಂಗ',clinic:'ಕ್ಲಿನಿಕ್',date:'ದಿನಾಂಕ',concern:'ಮುಖ್ಯ ಸಮಸ್ಯೆ',summary:'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ಸಾರಾಂಶ',allergies:'ನೀವು ತಿಳಿಸಿದ ಅಲರ್ಜಿಗಳು',history:'ನೀವು ತಿಳಿಸಿದ ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ',medications:'ನೀವು ತಿಳಿಸಿದ ಪ್ರಸ್ತುತ ಔಷಧಿಗಳು',disclaimer:'ಈ ದಾಖಲೆಯಲ್ಲಿ ಸ್ಕ್ರೀನಿಂಗ್ ಸಮಯದಲ್ಲಿ ನೀವು ನೀಡಿದ ಮಾಹಿತಿಯಷ್ಟೇ ಇದೆ. ಇದು ರೋಗನಿರ್ಣಯ, ವೈದ್ಯಕೀಯ ವರದಿ ಅಥವಾ ಔಷಧ ಚೀಟಿ ಅಲ್ಲ. ನಿಮ್ಮ ವೈದ್ಯರು ಸಮಾಲೋಚನೆಯ ವೇಳೆ ಇದನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.',print:'ಡೌನ್‌ಲೋಡ್ / ಮುದ್ರಿಸಿ',back:'ದೃಢೀಕರಣಕ್ಕೆ ಹಿಂತಿರುಗಿ',notReported:'ನೀಡಲಾಗಿಲ್ಲ'},
-    hi:{title:'आपका लक्षण रिकॉर्ड',subtitle:'परामर्श से पहले आपके द्वारा साझा की गई जानकारी की प्रति',patient:'मरीज़ का विवरण',name:'नाम',age:'उम्र',gender:'लिंग',clinic:'क्लिनिक',date:'तारीख',concern:'मुख्य समस्या',summary:'आपके लक्षणों का सारांश',allergies:'आपकी बताई एलर्जी',history:'आपका बताया चिकित्सा इतिहास',medications:'आपकी बताई वर्तमान दवाएँ',disclaimer:'इस रिकॉर्ड में स्क्रीनिंग के दौरान आपके द्वारा दी गई जानकारी है। यह चिकित्सा निदान, मेडिकल रिपोर्ट या प्रिस्क्रिप्शन नहीं है। आपका डॉक्टर परामर्श के दौरान इसकी समीक्षा करेगा।',print:'डाउनलोड / प्रिंट करें',back:'पुष्टि पर वापस जाएँ',notReported:'जानकारी नहीं दी गई'}
+    en:{details:'Reported details',title:'Your Symptom Record',subtitle:'A copy of the information you shared before your consultation',patient:'Patient details',name:'Name',age:'Age',gender:'Gender',clinic:'Clinic',date:'Date',concern:'Main concern',summary:'Your symptom summary',allergies:'Allergies you reported',history:'Medical history you reported',medications:'Current medicines you reported',disclaimer:'This record contains information you provided during screening. It is not a medical diagnosis, medical report or prescription. Your doctor will review this information during consultation.',print:'Download / Print',back:'Back to confirmation',notReported:'Not provided'},
+    kn:{details:'ನೀವು ತಿಳಿಸಿದ ವಿವರಗಳು',title:'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ದಾಖಲೆ',subtitle:'ಸಮಾಲೋಚನೆಗೂ ಮೊದಲು ನೀವು ಹಂಚಿಕೊಂಡ ಮಾಹಿತಿಯ ಪ್ರತಿ',patient:'ರೋಗಿಯ ವಿವರಗಳು',name:'ಹೆಸರು',age:'ವಯಸ್ಸು',gender:'ಲಿಂಗ',clinic:'ಕ್ಲಿನಿಕ್',date:'ದಿನಾಂಕ',concern:'ಮುಖ್ಯ ಸಮಸ್ಯೆ',summary:'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ಸಾರಾಂಶ',allergies:'ನೀವು ತಿಳಿಸಿದ ಅಲರ್ಜಿಗಳು',history:'ನೀವು ತಿಳಿಸಿದ ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ',medications:'ನೀವು ತಿಳಿಸಿದ ಪ್ರಸ್ತುತ ಔಷಧಿಗಳು',disclaimer:'ಈ ದಾಖಲೆಯಲ್ಲಿ ಸ್ಕ್ರೀನಿಂಗ್ ಸಮಯದಲ್ಲಿ ನೀವು ನೀಡಿದ ಮಾಹಿತಿಯಷ್ಟೇ ಇದೆ. ಇದು ರೋಗನಿರ್ಣಯ, ವೈದ್ಯಕೀಯ ವರದಿ ಅಥವಾ ಔಷಧ ಚೀಟಿ ಅಲ್ಲ. ನಿಮ್ಮ ವೈದ್ಯರು ಸಮಾಲೋಚನೆಯ ವೇಳೆ ಇದನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.',print:'ಡೌನ್‌ಲೋಡ್ / ಮುದ್ರಿಸಿ',back:'ದೃಢೀಕರಣಕ್ಕೆ ಹಿಂತಿರುಗಿ',notReported:'ನೀಡಲಾಗಿಲ್ಲ'},
+    hi:{details:'आपके बताए विवरण',title:'आपका लक्षण रिकॉर्ड',subtitle:'परामर्श से पहले आपके द्वारा साझा की गई जानकारी की प्रति',patient:'मरीज़ का विवरण',name:'नाम',age:'उम्र',gender:'लिंग',clinic:'क्लिनिक',date:'तारीख',concern:'मुख्य समस्या',summary:'आपके लक्षणों का सारांश',allergies:'आपकी बताई एलर्जी',history:'आपका बताया चिकित्सा इतिहास',medications:'आपकी बताई वर्तमान दवाएँ',disclaimer:'इस रिकॉर्ड में स्क्रीनिंग के दौरान आपके द्वारा दी गई जानकारी है। यह चिकित्सा निदान, मेडिकल रिपोर्ट या प्रिस्क्रिप्शन नहीं है। आपका डॉक्टर परामर्श के दौरान इसकी समीक्षा करेगा।',print:'डाउनलोड / प्रिंट करें',back:'पुष्टि पर वापस जाएँ',notReported:'जानकारी नहीं दी गई'}
   };
   return all[lang]||all.en;
 }
@@ -846,7 +847,7 @@ function renderPatientCopy(){
     (patient.clinic_name?'<dt>'+esc(L.clinic)+'</dt><dd>'+esc(patient.clinic_name)+'</dd>':'')+'<dt>'+esc(L.date)+'</dt><dd>'+esc(String(p.date||o.submitted_at||'').slice(0,10))+'</dd></dl></section>'+
     (patient.complaint?'<section class="record-section"><h2>'+esc(L.concern)+'</h2><p>'+esc(patient.complaint)+'</p></section>':'')+
     (o.summary?'<section class="record-section"><h2>'+esc(L.summary)+'</h2><p class="record-summary">'+esc(o.summary)+'</p></section>':'')+
-    (details.length?'<section class="record-section"><h2>Reported details</h2><ul>'+details.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'')+
+    (details.length?'<section class="record-section"><h2>'+esc(L.details||'Reported details')+'</h2><ul>'+details.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'')+
     section(L.allergies,o.allergies)+section(L.history,o.medical_history)+section(L.medications,o.current_medications)+
     '<p class="record-disclaimer">'+esc(L.disclaimer)+'</p><div class="actions no-print"><button class="primary" id="printPatientRecord">'+esc(L.print)+'</button><button class="secondary" id="backToConfirmation">'+esc(L.back)+'</button></div></div>';
   document.getElementById('printPatientRecord').onclick=()=>window.print();
