@@ -4,6 +4,7 @@ const app = document.getElementById('app');
 let state = null;
 let queueTimer = null;
 let latestQueue = null;
+let viewingPatientCopy = false;
 const LANGS = [
   { code: 'en', label: 'English' },
   { code: 'kn', label: 'ಕನ್ನಡ · Kannada' },
@@ -836,6 +837,7 @@ function copyRecordValue(value, fallback){
   return String(value);
 }
 function renderPatientCopy(){
+  viewingPatientCopy = true;
   const o=state?.output||{}, p=o.patient||{}, patient=state?.patient||{}, L=copyRecordLabels();
   const details=(Array.isArray(o.complaints)?o.complaints:[]).map(x=>{
     const duration=x.duration&&typeof x.duration==='object'&&x.duration.value?x.duration.value+' '+(x.duration.unit||''):'';
@@ -855,6 +857,7 @@ function renderPatientCopy(){
 }
 
 function renderSubmitted(queue){
+  viewingPatientCopy = false;
   if(queueTimer){clearInterval(queueTimer);queueTimer=null;}
   latestQueue=queue||null;
   const initialToken=(state&&state.patient&&state.patient.queue_token)||null;
@@ -894,7 +897,7 @@ function renderSubmitted(queue){
         '&screeningId='+encodeURIComponent(screeningId),
         {cache:'no-store'}
       ).then(r=>r.ok?r.json():null);
-      if(d&&d.ok){latestQueue={...d,waiting_ahead:d.waiting_ahead??d.waitingAhead??null,token:d.token??d.yourToken??initialToken,status:d.status??null};draw();}
+      if(d&&d.ok){latestQueue={...d,waiting_ahead:d.waiting_ahead??d.waitingAhead??null,token:d.token??d.yourToken??initialToken,status:d.status??null};if(!viewingPatientCopy)draw();}
     }catch{}
   };
   poll();
