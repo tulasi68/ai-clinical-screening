@@ -34,7 +34,7 @@ let lang = normalizeLang(localStorage.getItem('screening_lang') || 'en');
 
 const I18N = {
   en: {
-    title: 'AI Clinical Screening',
+    title: 'We will help you remember every symptom, so your doctor gets a complete picture of your health and can provide you with the best possible treatment.',
     private: 'Private patient screening',
     hello: (name) => 'Hello, ' + name + '. I’ll ask you a few questions about your health concern before your consultation.',
     notDx: 'This is not a diagnosis or prescription.',
