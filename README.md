@@ -20,7 +20,8 @@ Pre-consultation **history collection**, not diagnosis or prescribing.
 3. Patient answers **one question at a time** in the browser (guided choices).
 4. Answers are consolidated into **Contract 1.1** structured intake.
 5. Patient reviews and **explicitly submits** to the doctor.
-6. MediLoop fetches the output for the prescription workspace.
+6. After submission, the patient can open a separate **Your Symptom Record** view and use the browser print dialog to print or save a PDF copy.
+7. MediLoop fetches the same submitted Contract 1.1 output for the prescription workspace.
 
 The assistant **must not** diagnose, prescribe, or invent findings.
 
@@ -40,7 +41,7 @@ Patient browser  (/s/<token>)
   │  fixed / cascading questions (flow + specialty packs)
   │  optional Sarvam only for consolidation / limited AI steps
   ▼
-Patient review → Submit
+Patient review → Submit → Patient's printable symptom-record copy
   │
   ▼
 MediLoop polls  GET /api/screenings/:id/output
