@@ -442,3 +442,48 @@ button:disabled {
     transition: none !important;
   }
 }
+
+
+/* Patient-owned copy of the submitted symptom record */
+.patient-record { color: var(--ink); }
+.patient-record h1 { margin-bottom: 6px; }
+.record-section {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #fff;
+  break-inside: avoid;
+}
+.record-section h2 { font-size: 1rem; margin: 0 0 10px; }
+.record-section p { margin: 0; line-height: 1.6; white-space: pre-wrap; }
+.record-section dl {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.35fr) 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+.record-section dt { color: var(--muted); font-size: .88rem; }
+.record-section dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+.record-section ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+.record-summary { white-space: pre-wrap; }
+.record-disclaimer {
+  margin: 22px 0 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--brand);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: .88rem;
+  line-height: 1.55;
+}
+@media print {
+  @page { size: A4; margin: 16mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  .shell { display: block !important; max-width: none !important; min-height: 0 !important; padding: 0 !important; }
+  .card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .lang-bar, .no-print { display: none !important; }
+  .patient-record { width: 100%; }
+  .record-section { border: 1px solid #ddd; background: #fff !important; margin: 12px 0; padding: 10px 12px; }
+  .record-disclaimer { background: #f5f5f5 !important; }
+  button { display: none !important; }
+}
