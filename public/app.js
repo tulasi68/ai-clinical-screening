@@ -63,6 +63,7 @@ const I18N = {
     thanks: 'Thank you',
     sent: 'Your screening information has been sent to your doctor for your consultation.',
     close: 'You can close this page now.',
+    copyRecord: 'View / Print your symptom record',
     token: 'Your token number',
     completed: 'Consultation completed',
     visitThanks: 'Thank you for visiting the clinic.',
@@ -141,6 +142,7 @@ const I18N = {
     thanks: 'धन्यवाद',
     sent: 'आपकी स्क्रीनिंग जानकारी परामर्श के लिए डॉक्टर को भेज दी गई है।',
     close: 'अब आप यह पेज बंद कर सकते हैं।',
+    copyRecord: 'अपना लक्षण रिकॉर्ड देखें / प्रिंट करें',
     token: 'आपका टोकन नंबर',
     completed: 'परामर्श पूरा हुआ',
     visitThanks: 'क्लिनिक आने के लिए धन्यवाद।',
@@ -814,6 +816,43 @@ async function submitSummary(){
     state.output=d.output;renderSubmitted(d.queue);
   }catch(e){showError(e.message);b.disabled=false;}
 }
+
+function copyRecordLabels(){
+  const all={
+    en:{title:'Your Symptom Record',subtitle:'A copy of the information you shared before your consultation',patient:'Patient details',name:'Name',age:'Age',gender:'Gender',clinic:'Clinic',date:'Date',concern:'Main concern',summary:'Your symptom summary',allergies:'Allergies you reported',history:'Medical history you reported',medications:'Current medicines you reported',disclaimer:'This record contains information you provided during screening. It is not a medical diagnosis, medical report or prescription. Your doctor will review this information during consultation.',print:'Download / Print',back:'Back to confirmation',notReported:'Not provided'},
+    kn:{title:'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ದಾಖಲೆ',subtitle:'ಸಮಾಲೋಚನೆಗೂ ಮೊದಲು ನೀವು ಹಂಚಿಕೊಂಡ ಮಾಹಿತಿಯ ಪ್ರತಿ',patient:'ರೋಗಿಯ ವಿವರಗಳು',name:'ಹೆಸರು',age:'ವಯಸ್ಸು',gender:'ಲಿಂಗ',clinic:'ಕ್ಲಿನಿಕ್',date:'ದಿನಾಂಕ',concern:'ಮುಖ್ಯ ಸಮಸ್ಯೆ',summary:'ನಿಮ್ಮ ಲಕ್ಷಣಗಳ ಸಾರಾಂಶ',allergies:'ನೀವು ತಿಳಿಸಿದ ಅಲರ್ಜಿಗಳು',history:'ನೀವು ತಿಳಿಸಿದ ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ',medications:'ನೀವು ತಿಳಿಸಿದ ಪ್ರಸ್ತುತ ಔಷಧಿಗಳು',disclaimer:'ಈ ದಾಖಲೆಯಲ್ಲಿ ಸ್ಕ್ರೀನಿಂಗ್ ಸಮಯದಲ್ಲಿ ನೀವು ನೀಡಿದ ಮಾಹಿತಿಯಷ್ಟೇ ಇದೆ. ಇದು ರೋಗನಿರ್ಣಯ, ವೈದ್ಯಕೀಯ ವರದಿ ಅಥವಾ ಔಷಧ ಚೀಟಿ ಅಲ್ಲ. ನಿಮ್ಮ ವೈದ್ಯರು ಸಮಾಲೋಚನೆಯ ವೇಳೆ ಇದನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.',print:'ಡೌನ್‌ಲೋಡ್ / ಮುದ್ರಿಸಿ',back:'ದೃಢೀಕರಣಕ್ಕೆ ಹಿಂತಿರುಗಿ',notReported:'ನೀಡಲಾಗಿಲ್ಲ'},
+    hi:{title:'आपका लक्षण रिकॉर्ड',subtitle:'परामर्श से पहले आपके द्वारा साझा की गई जानकारी की प्रति',patient:'मरीज़ का विवरण',name:'नाम',age:'उम्र',gender:'लिंग',clinic:'क्लिनिक',date:'तारीख',concern:'मुख्य समस्या',summary:'आपके लक्षणों का सारांश',allergies:'आपकी बताई एलर्जी',history:'आपका बताया चिकित्सा इतिहास',medications:'आपकी बताई वर्तमान दवाएँ',disclaimer:'इस रिकॉर्ड में स्क्रीनिंग के दौरान आपके द्वारा दी गई जानकारी है। यह चिकित्सा निदान, मेडिकल रिपोर्ट या प्रिस्क्रिप्शन नहीं है। आपका डॉक्टर परामर्श के दौरान इसकी समीक्षा करेगा।',print:'डाउनलोड / प्रिंट करें',back:'पुष्टि पर वापस जाएँ',notReported:'जानकारी नहीं दी गई'}
+  };
+  return all[lang]||all.en;
+}
+function copyRecordValue(value, fallback){
+  if(value==null)return fallback;
+  if(Array.isArray(value))return value.map(x=>typeof x==='string'?x:(x?.name||x?.text||x?.label||'')).filter(Boolean).join(', ')||fallback;
+  if(typeof value==='object'){
+    const items=Array.isArray(value.items)?value.items:[];
+    return items.map(x=>typeof x==='string'?x:(x?.name||x?.text||x?.label||'')).filter(Boolean).join(', ')||value.status||fallback;
+  }
+  return String(value);
+}
+function renderPatientCopy(){
+  const o=state?.output||{}, p=o.patient||{}, patient=state?.patient||{}, L=copyRecordLabels();
+  const details=(Array.isArray(o.complaints)?o.complaints:[]).map(x=>{
+    const duration=x.duration&&typeof x.duration==='object'&&x.duration.value?x.duration.value+' '+(x.duration.unit||''):'';
+    return [x.text,x.laterality&&x.laterality!=='unknown'?x.laterality:'',duration,x.severity&&x.severity!=='unknown'?x.severity:'',...(Array.isArray(x.associated_symptoms)?x.associated_symptoms:[])].filter(Boolean).join(' · ');
+  }).filter(Boolean);
+  const section=(title,value)=>'<section class="record-section"><h2>'+esc(title)+'</h2><p>'+esc(copyRecordValue(value,L.notReported))+'</p></section>';
+  app.innerHTML='<div class="patient-record"><div class="eyebrow">'+esc(L.title)+'</div><h1>'+esc(L.title)+'</h1><p class="muted">'+esc(L.subtitle)+'</p>'+
+    '<section class="record-section"><h2>'+esc(L.patient)+'</h2><dl><dt>'+esc(L.name)+'</dt><dd>'+esc(p.name||patient.patient_name||'')+'</dd><dt>'+esc(L.age)+'</dt><dd>'+esc(p.age??patient.age??'')+'</dd><dt>'+esc(L.gender)+'</dt><dd>'+esc(p.gender||patient.gender||'')+'</dd>'+
+    (patient.clinic_name?'<dt>'+esc(L.clinic)+'</dt><dd>'+esc(patient.clinic_name)+'</dd>':'')+'<dt>'+esc(L.date)+'</dt><dd>'+esc(String(p.date||o.submitted_at||'').slice(0,10))+'</dd></dl></section>'+
+    (patient.complaint?'<section class="record-section"><h2>'+esc(L.concern)+'</h2><p>'+esc(patient.complaint)+'</p></section>':'')+
+    (o.summary?'<section class="record-section"><h2>'+esc(L.summary)+'</h2><p class="record-summary">'+esc(o.summary)+'</p></section>':'')+
+    (details.length?'<section class="record-section"><h2>Reported details</h2><ul>'+details.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'')+
+    section(L.allergies,o.allergies)+section(L.history,o.medical_history)+section(L.medications,o.current_medications)+
+    '<p class="record-disclaimer">'+esc(L.disclaimer)+'</p><div class="actions no-print"><button class="primary" id="printPatientRecord">'+esc(L.print)+'</button><button class="secondary" id="backToConfirmation">'+esc(L.back)+'</button></div></div>';
+  document.getElementById('printPatientRecord').onclick=()=>window.print();
+  document.getElementById('backToConfirmation').onclick=()=>renderSubmitted(latestQueue);
+}
+
 function renderSubmitted(queue){
   if(queueTimer){clearInterval(queueTimer);queueTimer=null;}
   latestQueue=queue||null;
@@ -833,9 +872,11 @@ function renderSubmitted(queue){
         (w===null||w===undefined?'':'<div class="ahead">'+(w===0?esc(t('nextInLine')):'<b>'+esc(w)+'</b> '+esc(t('ahead', w).replace(String(w)+' ','')) )+'</div><div id="queueUpdated" class="small">'+esc(t('updating'))+'</div>'))+
       '</div>';
     }
-    app.innerHTML=langSelectHtml()+'<div class="center"><div class="eyebrow">'+esc(t('submitted'))+'</div><h1>'+esc(t('thanks'))+'</h1><p class="muted start-note">'+esc(t('sent'))+'</p>'+box+'<p class="small">'+esc(t('close'))+'</p>'+withdrawalControlHtml()+'</div>';
+    app.innerHTML=langSelectHtml()+'<div class="center"><div class="eyebrow">'+esc(t('submitted'))+'</div><h1>'+esc(t('thanks'))+'</h1><p class="muted start-note">'+esc(t('sent'))+'</p>'+box+'<div class="actions no-print">'+btn(t('copyRecord'),'secondary','patientCopy')+'</div><p class="small">'+esc(t('close'))+'</p>'+withdrawalControlHtml()+'</div>';
     bindLang();
     bindWithdrawal();
+    const copyButton=document.getElementById('patientCopy');
+    if(copyButton)copyButton.onclick=renderPatientCopy;
   };
   draw();
   const poll=async()=>{
