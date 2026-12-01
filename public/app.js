@@ -37,7 +37,7 @@ function normalizeLang(v) {
 let lang = normalizeLang(localStorage.getItem('screening_lang') || 'en');
 
 function displayQueueToken(value) {
-  const match = String(value || '').match(/(\\d+)$/);
+  const match = String(value || '').match(/(\d+)$/);
   return match ? match[1].padStart(2, '0') : (value || '');
 }
 
