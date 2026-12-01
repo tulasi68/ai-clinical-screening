@@ -33,7 +33,7 @@ app.use((req, res, next) => {
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
   if (req.path.startsWith('/api/patient/') || req.path.startsWith('/s/')) {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');
@@ -743,6 +743,67 @@ app.post(['/api/patient/s/:token/withdraw', '/api/patient/session/withdraw'], as
   } catch (e) {
     console.error('patient consent withdrawal error', e);
     res.status(500).json({ error: 'Unable to withdraw consent. Please contact the clinic.' });
+  }
+});
+
+
+/**
+ * Public QR entry: the clinic identifier is embedded in the clinic's permanent
+ * QR code. A Turnstile challenge protects the low-entropy two-digit queue lookup.
+ * The browser never receives the MediLoop service credential.
+ */
+app.post('/api/queue/start', async (req, res) => {
+  try {
+    const clinicId = String(req.body?.clinic_id || '').trim().slice(0, 80);
+    const queueNumber = String(req.body?.queue_number || '').trim();
+    const turnstileToken = String(req.body?.turnstile_token || '').trim();
+    const turnstileSecret = String(process.env.TURNSTILE_SECRET_KEY || '').trim();
+    const mediloopSecret = String(process.env.MEDILOOP_QUEUE_LOOKUP_SECRET || '').trim();
+    if (!clinicId || !/^\\d{2}$/.test(queueNumber)) {
+      return res.status(400).json({ error: 'Enter the two-digit queue number shown by the clinic.' });
+    }
+    if (!turnstileSecret || !mediloopSecret) {
+      return res.status(503).json({ error: 'QR screening is not fully configured. Please ask the clinic reception for assistance.' });
+    }
+    if (!turnstileToken) return res.status(400).json({ error: 'Please complete the security check.' });
+
+    const verification = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret: turnstileSecret, response: turnstileToken }),
+      cache: 'no-store',
+    });
+    const verified = await verification.json().catch(() => ({}));
+    if (!verification.ok || !verified.success || verified.hostname !== 'ai-clinical-screening.tulasianand6.workers.dev') {
+      return res.status(403).json({ error: 'Security check failed. Please try again.' });
+    }
+
+    const lookupUrl = 'https://mediloop-ai.tulasianand6.workers.dev/api/public/clinical-screening/queue-lookup';
+    const lookup = await fetch(lookupUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-screening-queue-secret': mediloopSecret,
+      },
+      body: JSON.stringify({ clinic_id: clinicId, queue_number: queueNumber }),
+      cache: 'no-store',
+    });
+    const data = await lookup.json().catch(() => ({}));
+    if (!lookup.ok || !data?.patient_url) {
+      const status = [400, 403, 404, 409].includes(lookup.status) ? lookup.status : 502;
+      return res.status(status).json({
+        error: data?.error || 'We could not match that queue number. Please check it with clinic reception.',
+      });
+    }
+    const patientUrl = new URL(data.patient_url);
+    const allowedOrigin = new URL(process.env.PATIENT_APP_URL || 'https://ai-clinical-screening.tulasianand6.workers.dev').origin;
+    if (patientUrl.origin !== allowedOrigin || !patientUrl.pathname.startsWith('/s/')) {
+      return res.status(502).json({ error: 'The screening link could not be verified. Please ask reception for assistance.' });
+    }
+    return res.json({ ok: true, patient_url: patientUrl.toString() });
+  } catch (error) {
+    console.error('QR queue lookup failed');
+    return res.status(502).json({ error: 'Unable to start screening right now. Please try again or ask reception.' });
   }
 });
 
