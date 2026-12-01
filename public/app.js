@@ -1,4 +1,8 @@
 const token = decodeURIComponent(location.pathname.split('/s/')[1] || '');
+const clinicIdFromQr = new URLSearchParams(location.search).get('clinic') || '';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGbQPqt6Spjhcn9j';
+let turnstileWidgetId = null;
+let turnstileResponse = '';
 let sessionReady = false;
 const app = document.getElementById('app');
 let state = null;
@@ -31,6 +35,11 @@ function normalizeLang(v) {
   return 'en';
 }
 let lang = normalizeLang(localStorage.getItem('screening_lang') || 'en');
+
+function displayQueueToken(value) {
+  const match = String(value || '').match(/(\d+)$/);
+  return match ? match[1].padStart(2, '0') : (value || '');
+}
 
 const I18N = {
   en: {
@@ -647,7 +656,75 @@ async function api(path,opts={}){
   return d;
 }
 
+function renderQueueEntry(message = '') {
+  if (turnstileWidgetId !== null && window.turnstile) {
+    try { window.turnstile.remove(turnstileWidgetId); } catch {}
+    turnstileWidgetId = null;
+  }
+  turnstileResponse = '';
+  app.innerHTML = langSelectHtml() +
+    '<div class="center"><div class="eyebrow">Clinic patient screening</div><h1>Enter your queue number</h1>' +
+    '<p class="muted start-note">Enter the two-digit number given to you by the clinic reception.</p>' +
+    '<form id="queueEntryForm" style="margin-top:22px;text-align:left">' +
+    '<label class="small" for="queueNumber" style="display:block;margin-bottom:7px;font-weight:600">Today’s queue number</label>' +
+    '<input id="queueNumber" class="typed" inputmode="numeric" autocomplete="one-time-code" maxlength="2" pattern="[0-9]{2}" placeholder="e.g. 01" required style="width:100%;text-align:center;font-size:28px;letter-spacing:8px">' +
+    '<div id="turnstile-container" style="display:flex;justify-content:center;margin-top:18px"></div>' +
+    '<div class="actions" style="margin-top:20px"><button type="submit" class="primary" id="queueStart">Continue</button></div>' +
+    '<div id="error" class="error '+(message?'':'hidden')+'">'+esc(message)+'</div></form></div>';
+  bindLang();
+  const input = document.getElementById('queueNumber');
+  input.focus();
+  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 2); });
+  if (!window.turnstile) {
+    showQueueEntryError('Security check is loading. Please wait a moment and try again.');
+  } else {
+    turnstileWidgetId = window.turnstile.render('#turnstile-container', {
+      sitekey: TURNSTILE_SITE_KEY,
+      callback: (value) => { turnstileResponse = value; },
+      'expired-callback': () => { turnstileResponse = ''; },
+      'error-callback': () => { turnstileResponse = ''; showQueueEntryError('Security check could not load. Please refresh the page.'); },
+      theme: 'light',
+    });
+  }
+  document.getElementById('queueEntryForm').addEventListener('submit', startQueueScreening);
+}
+function showQueueEntryError(message) {
+  const error = document.getElementById('error');
+  if (error) { error.textContent = message; error.classList.remove('hidden'); }
+}
+async function startQueueScreening(event) {
+  event.preventDefault();
+  const input = document.getElementById('queueNumber');
+  const button = document.getElementById('queueStart');
+  const queueNumber = String(input?.value || '').trim();
+  if (!/^\d{2}$/.test(queueNumber)) { showQueueEntryError('Please enter the two-digit queue number.'); return; }
+  if (!turnstileResponse) { showQueueEntryError('Please complete the security check.'); return; }
+  button.disabled = true;
+  button.textContent = 'Checking…';
+  try {
+    const response = await fetch('/api/queue/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clinic_id: clinicIdFromQr, queue_number: queueNumber, turnstile_token: turnstileResponse }),
+      cache: 'no-store',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.patient_url) throw new Error(data?.error || 'Could not find that queue number.');
+    const target = new URL(data.patient_url);
+    if (target.origin !== location.origin || !target.pathname.startsWith('/s/')) throw new Error('The screening link could not be verified.');
+    location.assign(target.toString());
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = 'Continue';
+    turnstileResponse = '';
+    if (window.turnstile && turnstileWidgetId !== null) {
+      try { window.turnstile.reset(turnstileWidgetId); } catch {}
+    }
+    showQueueEntryError(error?.message || 'Unable to start screening. Please ask reception for help.');
+  }
+}
 async function load(){
+  if (!token && clinicIdFromQr) { renderQueueEntry(); return; }
   try{
     if(token){
       state=await api('/api/patient/redeem',{method:'POST',body:JSON.stringify({token})});
@@ -670,9 +747,14 @@ async function load(){
     renderWelcome();
   }catch(e){
     sessionReady=false;
-    const message=token?t('invalid'):t('incomplete');
-    app.innerHTML=langSelectHtml()+'<div class="center"><h1>'+esc(t('title'))+'</h1><p class="muted">'+esc(message)+'</p></div>';
-    bindLang();
+    const message=token?t('invalid'):'Please scan the patient screening QR code displayed at your clinic reception.';
+    if (!token) {
+      app.innerHTML=langSelectHtml()+'<div class="center"><h1>Patient screening</h1><p class="muted">'+esc(message)+'</p></div>';
+      bindLang();
+    } else {
+      app.innerHTML=langSelectHtml()+'<div class="center"><h1>'+esc(t('title'))+'</h1><p class="muted">'+esc(message)+'</p></div>';
+      bindLang();
+    }
   }
 }
 
