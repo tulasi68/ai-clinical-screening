@@ -749,18 +749,18 @@ app.post(['/api/patient/s/:token/withdraw', '/api/patient/session/withdraw'], as
 
 /**
  * Public QR entry: the clinic identifier is embedded in the clinic's permanent
- * QR code. A Turnstile challenge protects the low-entropy two-digit queue lookup.
+ * QR code. Turnstile protects the short specialty-prefixed queue lookup.
  * The browser never receives the MediLoop service credential.
  */
 app.post('/api/queue/start', async (req, res) => {
   try {
     const clinicId = String(req.body?.clinic_id || '').trim().slice(0, 80);
-    const queueNumber = String(req.body?.queue_number || '').trim();
+    const queueNumber = String(req.body?.queue_number || '').trim().toUpperCase();
     const turnstileToken = String(req.body?.turnstile_token || '').trim();
     const turnstileSecret = String(process.env.TURNSTILE_SECRET_KEY || '').trim();
     const mediloopSecret = String(process.env.MEDILOOP_QUEUE_LOOKUP_SECRET || '').trim();
-    if (!clinicId || !/^\d{2}$/.test(queueNumber)) {
-      return res.status(400).json({ error: 'Enter the two-digit queue number shown by the clinic.' });
+    if (!clinicId || !/^[A-Z]{2}\d{2,}$/.test(queueNumber)) {
+      return res.status(400).json({ error: 'Enter the full specialty queue code shown by the clinic, such as OR01.' });
     }
     if (!turnstileSecret || !mediloopSecret) {
       return res.status(503).json({ error: 'QR screening is not fully configured. Please ask the clinic reception for assistance.' });
