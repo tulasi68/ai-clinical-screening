@@ -759,7 +759,7 @@ app.post('/api/queue/start', async (req, res) => {
     const turnstileToken = String(req.body?.turnstile_token || '').trim();
     const turnstileSecret = String(process.env.TURNSTILE_SECRET_KEY || '').trim();
     const mediloopSecret = String(process.env.MEDILOOP_QUEUE_LOOKUP_SECRET || '').trim();
-    if (!clinicId || !/^\\d{2}$/.test(queueNumber)) {
+    if (!clinicId || !/^\d{2}$/.test(queueNumber)) {
       return res.status(400).json({ error: 'Enter the two-digit queue number shown by the clinic.' });
     }
     if (!turnstileSecret || !mediloopSecret) {
