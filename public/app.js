@@ -37,8 +37,7 @@ function normalizeLang(v) {
 let lang = normalizeLang(localStorage.getItem('screening_lang') || 'en');
 
 function displayQueueToken(value) {
-  const match = String(value || '').match(/(\d+)$/);
-  return match ? match[1].padStart(2, '0') : (value || '');
+  return String(value || '');
 }
 
 const I18N = {
@@ -663,18 +662,18 @@ function renderQueueEntry(message = '') {
   }
   turnstileResponse = '';
   app.innerHTML = langSelectHtml() +
-    '<div class="center"><div class="eyebrow">Clinic patient screening</div><h1>Enter your queue number</h1>' +
-    '<p class="muted start-note">Enter the two-digit number given to you by the clinic reception.</p>' +
+    '<div class="center"><div class="eyebrow">Clinic patient screening</div><h1>Enter your queue code</h1>' +
+    '<p class="muted start-note">Enter the specialty queue code given to you by clinic reception.</p>' +
     '<form id="queueEntryForm" style="margin-top:22px;text-align:left">' +
-    '<label class="small" for="queueNumber" style="display:block;margin-bottom:7px;font-weight:600">Today’s queue number</label>' +
-    '<input id="queueNumber" class="typed" inputmode="numeric" autocomplete="one-time-code" maxlength="2" pattern="[0-9]{2}" placeholder="e.g. 01" required style="width:100%;text-align:center;font-size:28px;letter-spacing:8px">' +
+    '<label class="small" for="queueNumber" style="display:block;margin-bottom:7px;font-weight:600">Today’s queue code</label>' +
+    '<input id="queueNumber" class="typed" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="12" pattern="[A-Za-z]{2}[0-9]{2,}" placeholder="e.g. OR01" required style="width:100%;text-align:center;font-size:28px;letter-spacing:4px;text-transform:uppercase">' +
     '<div id="turnstile-container" style="display:flex;justify-content:center;margin-top:18px"></div>' +
     '<div class="actions" style="margin-top:20px"><button type="submit" class="primary" id="queueStart">Continue</button></div>' +
     '<div id="error" class="error '+(message?'':'hidden')+'">'+esc(message)+'</div></form></div>';
   bindLang();
   const input = document.getElementById('queueNumber');
   input.focus();
-  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 2); });
+  input.addEventListener('input', () => { input.value = input.value.replace(/[^a-z0-9]/gi, '').slice(0, 12).toUpperCase(); });
   if (!window.turnstile) {
     showQueueEntryError('Security check is loading. Please wait a moment and try again.');
   } else {
@@ -696,8 +695,8 @@ async function startQueueScreening(event) {
   event.preventDefault();
   const input = document.getElementById('queueNumber');
   const button = document.getElementById('queueStart');
-  const queueNumber = String(input?.value || '').trim();
-  if (!/^\d{2}$/.test(queueNumber)) { showQueueEntryError('Please enter the two-digit queue number.'); return; }
+  const queueNumber = String(input?.value || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}\d{2,}$/.test(queueNumber)) { showQueueEntryError('Please enter the full queue code, for example OR01.'); return; }
   if (!turnstileResponse) { showQueueEntryError('Please complete the security check.'); return; }
   button.disabled = true;
   button.textContent = 'Checking…';
