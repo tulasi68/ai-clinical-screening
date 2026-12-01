@@ -36,6 +36,11 @@ function normalizeLang(v) {
 }
 let lang = normalizeLang(localStorage.getItem('screening_lang') || 'en');
 
+function displayQueueToken(value) {
+  const match = String(value || '').match(/(\\d+)$/);
+  return match ? match[1].padStart(2, '0') : (value || '');
+}
+
 const I18N = {
   en: {
     title: 'We will help you remember every symptom, so your doctor gets a complete picture of your health and can provide you with the best possible treatment.',
