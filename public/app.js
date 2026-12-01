@@ -669,7 +669,7 @@ function renderQueueEntry(message = '') {
   bindLang();
   const input = document.getElementById('queueNumber');
   input.focus();
-  input.addEventListener('input', () => { input.value = input.value.replace(/\\D/g, '').slice(0, 2); });
+  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 2); });
   if (!window.turnstile) {
     showQueueEntryError('Security check is loading. Please wait a moment and try again.');
   } else {
@@ -692,7 +692,7 @@ async function startQueueScreening(event) {
   const input = document.getElementById('queueNumber');
   const button = document.getElementById('queueStart');
   const queueNumber = String(input?.value || '').trim();
-  if (!/^\\d{2}$/.test(queueNumber)) { showQueueEntryError('Please enter the two-digit queue number.'); return; }
+  if (!/^\d{2}$/.test(queueNumber)) { showQueueEntryError('Please enter the two-digit queue number.'); return; }
   if (!turnstileResponse) { showQueueEntryError('Please complete the security check.'); return; }
   button.disabled = true;
   button.textContent = 'Checking…';
