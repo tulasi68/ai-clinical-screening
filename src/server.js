@@ -788,8 +788,21 @@ app.post('/api/queue/start', async (req, res) => {
       body: JSON.stringify({ clinic_id: clinicId, queue_number: queueNumber }),
       cache: 'no-store',
     });
-    const data = await lookup.json().catch(() => ({}));
+    const lookupContentType = lookup.headers.get('content-type') || '';
+    const lookupBody = await lookup.text();
+    let data = {};
+    let lookupJsonValid = false;
+    try {
+      data = lookupBody ? JSON.parse(lookupBody) : {};
+      lookupJsonValid = true;
+    } catch {}
     if (!lookup.ok || !data?.patient_url) {
+      console.warn('[qr-queue-start] MediLoop lookup rejected', {
+        upstreamStatus: lookup.status,
+        contentType: lookupContentType,
+        jsonValid: lookupJsonValid,
+        hasPatientUrl: Boolean(data?.patient_url),
+      });
       const status = [400, 403, 404, 409].includes(lookup.status) ? lookup.status : 502;
       return res.status(status).json({
         error: data?.error || 'We could not match that queue number. Please check it with clinic reception.',
@@ -800,9 +813,10 @@ app.post('/api/queue/start', async (req, res) => {
     if (patientUrl.origin !== allowedOrigin || !patientUrl.pathname.startsWith('/s/')) {
       return res.status(502).json({ error: 'The screening link could not be verified. Please ask reception for assistance.' });
     }
+    console.info('[qr-queue-start] lookup succeeded');
     return res.json({ ok: true, patient_url: patientUrl.toString() });
   } catch (error) {
-    console.error('QR queue lookup failed');
+    console.error('[qr-queue-start] failed', { errorName: String(error?.name || 'Error') });
     return res.status(502).json({ error: 'Unable to start screening right now. Please try again or ask reception.' });
   }
 });
