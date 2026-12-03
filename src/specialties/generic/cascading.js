@@ -105,26 +105,61 @@ function nextUnanswered(questions, session) {
   return null;
 }
 
+// Keep the patient-facing interview concise while preserving safety questions.
+// The 15-question budget is shared by the server across every specialty flow.
+function questionPriority(q, scope) {
+  const id = String(q?.id || '').toLowerCase();
+  const text = String(q?.text || '').toLowerCase();
+  const key = id + ' ' + text;
+  if (/(red.?flag|urgent|emergency|bleed|haemorrhag|hemorrhag|seizure|convulsion|breath|chest.?pain|faint|unconscious|confusion|weakness|numbness|cold.*foot|hot.*fever|fever.*hot|cannot.?walk|weight.?bearing|pregnan|suicid|self.?harm)/.test(key)) return 0;
+  if (scope === 'tail') {
+    if (/(chronic.?condition|medical.?history|comorbid|allerg)/.test(key)) return 1;
+    if (/(medication|medicine|drug)/.test(key)) return 2;
+    if (/(progress|previous.?treatment|investigation)/.test(key)) return 3;
+    return 4;
+  }
+  if (/(duration|onset|location|region|site|side|pattern|severity|primary.?complaint|injury.?when)/.test(key)) return 1;
+  return 2;
+}
+
+function uniqueQuestions(questions) {
+  const seen = new Set();
+  return questions.filter((q) => {
+    const key = String(q?.text || '').toLowerCase()
+      .replace(/\\([^)]*choose all that apply[^)]*\\)/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function prioritizedQuestions(questions, limit, scope) {
+  return uniqueQuestions(questions)
+    .map((q, index) => ({ q, index, priority: questionPriority(q, scope) }))
+    .sort((a, b) => a.priority - b.priority || a.index - b.index)
+    .slice(0, limit)
+    .sort((a, b) => a.index - b.index)
+    .map((x) => x.q);
+}
+
 export function cascadingQuestions(pack, session) {
   if (!pack?.level1?.id || !pack?.complaints || typeof pack.complaints !== 'object') return [];
   const selected = selectedComplaintIds(pack, session);
-  const out = [pack.level1];
-  out.push(...complaintBranches(pack, selected).filter((q) => q?.id && matchesShowIf(session, q.showIf)));
-  out.push(...sharedTail(pack).filter((q) => q?.id && matchesShowIf(session, q.showIf)));
-  return out;
+  const branch = complaintBranches(pack, selected).filter((q) => q?.id && matchesShowIf(session, q.showIf));
+  const tail = sharedTail(pack).filter((q) => q?.id && matchesShowIf(session, q.showIf));
+
+  // 1 chief complaint + up to 9 focused questions + up to 5 shared safety/history
+  // questions = no more than 15. Red flags are promoted ahead of lower-value detail.
+  const focused = prioritizedQuestions(branch, 9, 'branch');
+  const shared = prioritizedQuestions(tail, 5, 'tail');
+  return [pack.level1, ...focused, ...shared];
 }
 
 export function nextCascadingQuestion(pack, session) {
   if (!pack?.level1?.id || !pack?.complaints) return null;
-
-  if (!answered(session, pack.level1.id)) return pack.level1;
-
-  const selected = selectedComplaintIds(pack, session);
-  // No recognised complaint → shared tail.
-  const branchQuestion = nextUnanswered(complaintBranches(pack, selected), session);
-  if (branchQuestion) return branchQuestion;
-
-  return nextUnanswered(sharedTail(pack), session);
+  return cascadingQuestions(pack, session).find((q) => !answered(session, q.id)) || null;
 }
 
 export function cascadingQuestionDef(pack, session, qid) {
