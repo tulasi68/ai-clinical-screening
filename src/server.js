@@ -109,7 +109,8 @@ const SCREENING_CONSENT_VERSION = 'screening-notice-2026-11-v2';
 const PATIENT_SESSION_COOKIE = 'screening_session';
 
 const port = Number(process.env.PORT || 3000);
-const maxQuestions = () => Number(process.env.MAX_QUESTIONS || 12);
+// One hard patient-facing question budget shared by every specialty and flow.
+const maxQuestions = () => Math.min(15, Math.max(1, Number(process.env.MAX_QUESTIONS || 15)));
 
 const SUPPORTED_UI_LANGS = new Set(['en','kn','hi','ta','te','ml','bn','or','as','mr','ur','bho','mai','ne','mni','brx']);
 function normalizeUiLang(value) {
@@ -341,13 +342,29 @@ async function continueModuleSession(s, mod) {
     next = mod.nextQuestion(s);
   } else if (Array.isArray(mod.questions)) {
     const helper = answerHelper(s);
-    next = mod.questions.find((q) => {
+    const candidates = mod.questions.filter((q) => {
       if (alreadyAnsweredQid(s, q.id)) return false;
       if (typeof q.showIf === 'function') {
         try { return Boolean(q.showIf(helper)); } catch { return true; }
       }
       return true;
-    }) || null;
+    });
+    // General Medicine asks the essentials first, then its cross-cutting safety
+    // screen, then complaint-specific detail, followed by history/medication/allergy.
+    const priority = (q) => {
+      const id = String(q?.id || '').toLowerCase();
+      if (id === 'primary_complaint') return 0;
+      if (id === 'symptom_duration') return 1;
+      if (id === 'symptom_trend') return 2;
+      if (/(red.?flag|urgent|emergency|seizure|breath|chest|bleed|faint|confusion|weakness)/.test(id)) return 3;
+      if (/(chronic.?condition|medical.?history)/.test(id)) return 5;
+      if (/(medication|medicine|drug)/.test(id)) return 6;
+      if (/allerg/.test(id)) return 7;
+      return 4;
+    };
+    next = candidates
+      .map((q, index) => ({ q, index, priority: priority(q) }))
+      .sort((a, b) => a.priority - b.priority || a.index - b.index)[0]?.q || null;
   }
 
   if (next) return askQuestion(s, next, 'fixed');
@@ -368,6 +385,12 @@ async function continueModuleSession(s, mod) {
 }
 
 async function continueBrowserSession(s) {
+  // Enforce the same hard cap for specialty modules, ENT fixed questions,
+  // and the AI follow-up path. The patient is then sent to review.
+  if (s.question_count >= maxQuestions()) {
+    return { type: 'review', output: publicOutput(await finishForReview(s, 'question_limit')) };
+  }
+
   const spec = normalizeSpecialty(s.patient?.specialty);
   if (spec && spec !== 'ent') {
     const mod = getSpecialtyModule(spec);
