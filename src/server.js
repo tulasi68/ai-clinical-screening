@@ -250,7 +250,7 @@ function progressOf(s) {
   const site = siteOf(s);
   if (!site || !FIXED_SETS[site]) return null;
   const asked = (s.conversation || []).filter(x => x.role === 'assistant' && x.qid && x.qid !== 'site').length;
-  return { current: asked, total: FIXED_SETS[site].length + MAX_AI_QUESTIONS, fixed: FIXED_SETS[site].length };
+  return { current: asked, total: Math.min(maxQuestions(), FIXED_SETS[site].length + MAX_AI_QUESTIONS), fixed: FIXED_SETS[site].length };
 }
 
 function specialtyQuestionDef(s, qid) {
