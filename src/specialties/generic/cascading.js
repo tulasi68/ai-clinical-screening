@@ -126,7 +126,7 @@ function uniqueQuestions(questions) {
   const seen = new Set();
   return questions.filter((q) => {
     const key = String(q?.text || '').toLowerCase()
-      .replace(/\\([^)]*choose all that apply[^)]*\\)/g, '')
+      .replace(/\([^)]*choose all that apply[^)]*\)/g, '')
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
     if (!key || seen.has(key)) return false;
