@@ -144,10 +144,34 @@ function prioritizedQuestions(questions, limit, scope) {
     .map((x) => x.q);
 }
 
+// Remove known same-symptom repeats in the current specialty packs. The
+// broader symptom question already captures these details in one response.
+const REDUNDANT_QUESTION_IDS = {
+  orthopedics: {
+    hip_pain: ['hip_limp', 'hip_fall'],
+    shoulder_pain: ['shoulder_side_sleep'],
+    ankle_foot: ['foot_first_steps'],
+    wrist_hand: ['hand_night_symptoms'],
+    joint_swelling: ['joint_heat_red', 'joint_fever', 'joint_hot_fever'],
+    post_op_review: ['review_wound_fever', 'review_calf_pain'],
+  },
+};
+
+function removeKnownRepeats(pack, selectedIds, questions) {
+  const specialty = String(pack?.specialty || '').toLowerCase();
+  const byComplaint = REDUNDANT_QUESTION_IDS[specialty] || {};
+  const excluded = new Set(selectedIds.flatMap((id) => byComplaint[id] || []));
+  return questions.filter((q) => !excluded.has(q.id));
+}
+
 export function cascadingQuestions(pack, session) {
   if (!pack?.level1?.id || !pack?.complaints || typeof pack.complaints !== 'object') return [];
   const selected = selectedComplaintIds(pack, session);
-  const branch = complaintBranches(pack, selected).filter((q) => q?.id && matchesShowIf(session, q.showIf));
+  const branch = removeKnownRepeats(
+    pack,
+    selected,
+    complaintBranches(pack, selected).filter((q) => q?.id && matchesShowIf(session, q.showIf))
+  );
   const tail = sharedTail(pack).filter((q) => q?.id && matchesShowIf(session, q.showIf));
 
   // 1 chief complaint + up to 9 focused questions + up to 5 shared safety/history
