@@ -110,8 +110,9 @@ function nextUnanswered(questions, session) {
 function questionPriority(q, scope) {
   const id = String(q?.id || '').toLowerCase();
   const text = String(q?.text || '').toLowerCase();
-  const key = id + ' ' + text;
-  if (/(red.?flag|urgent|emergency|bleed|haemorrhag|hemorrhag|seizure|convulsion|breath|chest.?pain|faint|unconscious|confusion|weakness|numbness|cold.*foot|hot.*fever|fever.*hot|cannot.?walk|weight.?bearing|pregnan|suicid|self.?harm)/.test(key)) return 0;
+  const options = (q?.options || []).map((option) => String(option?.label || '')).join(' ').toLowerCase();
+  const key = id + ' ' + text + ' ' + options;
+  if (/(red.?flag|urgent|emergency|bleed|haemorrhag|hemorrhag|seizure|convulsion|breath|chest.?pain|faint|unconscious|confusion|weakness|numbness|cold.*foot|hot.*fever|fever.*hot|drowsy|difficult to wake|cannot.?walk|weight.?bearing|pregnan|suicid|self.?harm)/.test(key)) return 0;
   if (scope === 'tail') {
     if (/(chronic.?condition|medical.?history|comorbid|allerg)/.test(key)) return 1;
     if (/(medication|medicine|drug)/.test(key)) return 2;
