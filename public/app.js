@@ -982,6 +982,7 @@ function renderSubmitted(queue){
     }catch{}
   };
   poll();
-  queueTimer=setInterval(poll,5000);
+  // Queue status is informational; refresh every 30 seconds to avoid repeatedly fetching clinic data.
+  queueTimer=setInterval(poll,30000);
 }
 load();
